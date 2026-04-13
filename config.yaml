@@ -1,0 +1,53 @@
+# Configuration for camelid genomics workflow
+
+protein_fasta_dir: "data/proteomes/"
+genome_dir: "data/genomes/"
+annotation_dir: "data/annotations/"
+
+# Species list (as used in OrthoFinder)
+species:
+  - Camelus_bactrianus
+  - Camelus_dromedarius
+  - Camelus_ferus
+  - Lama_glama
+  - Lama_guanicoe
+  - Vicugna_vicugna
+  - Vicugna_pacos
+  - Sus_scrofa
+  - Bos_taurus
+  - Homo_sapiens
+  - Mus_musculus
+
+foreground_species:
+  - Camelus_bactrianus
+  - Camelus_dromedarius
+  - Camelus_ferus
+
+# Phylogenetic tree file (Newick format)
+tree_file: "data/tree.nwk"
+foreground_tree_file: "data/tree_foreground.nwk"
+
+# PAML parameters
+paml:
+  model: 2
+  NSsites: 2
+  fix_omega: 0
+  cleandata: 1
+
+# Indel filtering
+indel:
+  min_flank_no_gap: 5
+  min_tcs_score: 5
+  max_indel_length: 15
+
+# Liftoff
+liftoff:
+  reference_species: "Vicugna_pacos"
+  target_species: ["Lama_glama", "Lama_guanicoe", "Vicugna_vicugna"]
+  threads: 20
+
+# iMKT
+imkt:
+  polymorphism_vcf: "data/polymorphism/camel_124.vcf"
+  divergence_counts: "data/divergence/ancestral_counts.txt"
+  candidate_genes: "results/paml/psgs_fdr0.05.txt"

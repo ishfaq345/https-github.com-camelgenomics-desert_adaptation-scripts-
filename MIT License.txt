@@ -1,0 +1,78 @@
+
+---
+
+## 2. `Snakefile` – Snakemake workflow
+
+```python
+# Snakemake workflow for camelid comparative genomics analysis
+
+configfile: "config.yaml"
+
+rule all:
+    input:
+        "results/orthofinder_complete.txt",
+        "results/paml_results.tsv",
+        "results/indels_filtered.tsv",
+        "results/inactivated_genes.tsv",
+        "figures/Figure_S3.png"
+
+rule orthofinder:
+    input:
+        protein_fasta = config["protein_fasta_dir"]
+    output:
+        done = "results/orthofinder_complete.txt"
+    shell:
+        """
+        orthofinder -f {input.protein_fasta} -t 40 -a 40 -M msa -S diamond -o results/orthofinder
+        touch {output.done}
+        """
+
+rule pagan_alignment:
+    input:
+        orthogroup = "results/orthofinder/Single_Copy_Orthologue_Sequences/{og}.fa"
+    output:
+        alignment = "results/alignments/{og}.pagan"
+    shell:
+        """
+        pagan -d {input.orthogroup} -t data/tree.nwk -o {output.alignment} -G -g 10 -e 1
+        """
+
+rule paml_branchsite:
+    input:
+        alignment = "results/alignments/{og}.pagan",
+        tree = "data/tree_foreground.nwk"
+    output:
+        results = "results/paml/{og}.out"
+    shell:
+        """
+        cp config/codeml.ctl ./
+        sed -i 's|seqfile = .*|seqfile = {input.alignment}|' codeml.ctl
+        sed -i 's|treefile = .*|treefile = {input.tree}|' codeml.ctl
+        codeml
+        mv codeml.out {output.results}
+        """
+
+rule filter_indels:
+    input:
+        pagan_alignments = "results/alignments/"
+    output:
+        indel_table = "results/indels_filtered.tsv"
+    script:
+        "scripts/filter_indels.py"
+
+rule inactivation_pipeline:
+    input:
+        orthofinder_groups = "results/orthofinder/Orthogroups.tsv"
+    output:
+        inactivation_table = "results/inactivated_genes.tsv"
+    script:
+        "scripts/inactivation_curation.py"
+
+rule figure_s3:
+    input:
+        blast_results = "results/blast_sensitivity.tsv",
+        gene_loss_overlap = "results/gene_loss_overlap.txt"
+    output:
+        png = "figures/Figure_S3.png"
+    script:
+        "scripts/plot_sensitivity.py"
